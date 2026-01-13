@@ -3,6 +3,9 @@ import { validateCandidateData } from '../validator';
 import { Education } from '../../domain/models/Education';
 import { WorkExperience } from '../../domain/models/WorkExperience';
 import { Resume } from '../../domain/models/Resume';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 export const addCandidate = async (candidateData: any) => {
     try {
@@ -61,5 +64,81 @@ export const findCandidateById = async (id: number): Promise<Candidate | null> =
     } catch (error) {
         console.error('Error al buscar el candidato:', error);
         throw new Error('Error al recuperar el candidato');
+    }
+};
+
+export const updateCandidateStage = async (
+    candidateId: number,
+    positionId: number,
+    newStageId: number
+): Promise<any> => {
+    try {
+        // Verificar que la aplicación exista
+        const application = await prisma.application.findFirst({
+            where: {
+                candidateId: candidateId,
+                positionId: positionId
+            }
+        });
+
+        if (!application) {
+            throw new Error('Application not found');
+        }
+
+        // Verificar que el nuevo stage exista
+        const interviewStep = await prisma.interviewStep.findUnique({
+            where: {
+                id: newStageId
+            }
+        });
+
+        if (!interviewStep) {
+            throw new Error('Interview step not found');
+        }
+
+        // Actualizar el currentInterviewStep de la aplicación
+        const updatedApplication = await prisma.application.updateMany({
+            where: {
+                candidateId: candidateId,
+                positionId: positionId
+            },
+            data: {
+                currentInterviewStep: newStageId
+            }
+        });
+
+        // Obtener la aplicación actualizada con datos relacionados
+        const updatedApp = await prisma.application.findFirst({
+            where: {
+                candidateId: candidateId,
+                positionId: positionId
+            },
+            include: {
+                candidate: {
+                    select: {
+                        firstName: true,
+                        lastName: true
+                    }
+                },
+                interviewStep: {
+                    select: {
+                        name: true
+                    }
+                },
+                position: {
+                    select: {
+                        title: true
+                    }
+                }
+            }
+        });
+
+        return updatedApp;
+    } catch (error: any) {
+        if (error.message === 'Application not found' || error.message === 'Interview step not found') {
+            throw error;
+        }
+        console.error('Error al actualizar la etapa del candidato:', error);
+        throw new Error('Error al actualizar la etapa del candidato');
     }
 };

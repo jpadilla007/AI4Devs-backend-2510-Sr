@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { addCandidate, getCandidateById } from '../presentation/controllers/candidateController';
+import { addCandidate, getCandidateById, updateCandidateStageController } from '../presentation/controllers/candidateController';
 
 const router = Router();
 
@@ -16,6 +16,9 @@ router.post('/', async (req, res) => {
     }
   }
 });
+
+// Ruta más específica debe ir antes de la genérica
+router.put('/:id/stage', updateCandidateStageController);
 
 router.get('/:id', getCandidateById);
 
